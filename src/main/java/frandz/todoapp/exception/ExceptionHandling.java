@@ -12,12 +12,14 @@ import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.authentication.DisabledException;
 import org.springframework.security.authentication.LockedException;
 import org.springframework.web.HttpRequestMethodNotSupportedException;
+import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 
 import java.io.IOException;
 import java.nio.file.AccessDeniedException;
 import java.util.Objects;
+import java.util.stream.Collectors;
 
 @RestControllerAdvice
 public class ExceptionHandling {
@@ -98,5 +100,22 @@ public class ExceptionHandling {
     private ResponseEntity<HttpResponse> createHttpResponse(HttpStatus httpStatus, String message){
         HttpResponse httpResponse = new HttpResponse(httpStatus.value(), httpStatus,httpStatus.getReasonPhrase().toUpperCase(), message.toUpperCase());
         return new ResponseEntity<>(httpResponse, httpStatus);
+    }
+
+    @ExceptionHandler(AccountBlockedException.class)
+    public ResponseEntity<HttpResponse> accountBlockedException(AccountBlockedException ex) {
+        return createHttpResponse(HttpStatus.TOO_MANY_REQUESTS, ex.getMessage());
+    }
+
+    @ExceptionHandler(MethodArgumentNotValidException.class)
+    public ResponseEntity<HttpResponse> handleValidationErrors(MethodArgumentNotValidException ex) {
+        // Récupère tous les messages d'erreur des champs invalides
+        String errors = ex.getBindingResult()
+                .getFieldErrors()
+                .stream()
+                .map(error -> error.getField() + " : " + error.getDefaultMessage())
+                .collect(Collectors.joining(", "));
+
+        return createHttpResponse(HttpStatus.BAD_REQUEST, errors);
     }
 }

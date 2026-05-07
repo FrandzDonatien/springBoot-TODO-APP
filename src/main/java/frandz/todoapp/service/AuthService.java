@@ -5,6 +5,7 @@ import frandz.todoapp.dto.CurrentUserResponse;
 import frandz.todoapp.dto.UserResponse;
 import frandz.todoapp.exception.*;
 import frandz.todoapp.model.RefreshToken;
+import frandz.todoapp.model.RoleType;
 import frandz.todoapp.model.User;
 import frandz.todoapp.model.VerificationToken;
 import frandz.todoapp.repository.UserRepository;
@@ -21,6 +22,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.authentication.AuthenticationManager;
+import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.GrantedAuthority;
@@ -51,6 +53,8 @@ public class AuthService extends ExceptionHandling {
     @Autowired
     private final RefreshTokenService refreshTokenService;
 
+    private final LoginAttemptService loginAttemptService;
+
     //register
     public ResponseEntity<?> register(SignupRequest request) throws EmailExistException {
         if (userRepository.existsByUsername(request.getUsername())) {
@@ -68,6 +72,7 @@ public class AuthService extends ExceptionHandling {
                 .enable(false)
                 .accountNonLocked(true)
                 .credentialsNonExpired(true)
+                .role(RoleType.ROLE_USER)
                 .build();
         this.userRepository.save(newUser);
 
@@ -128,20 +133,29 @@ public class AuthService extends ExceptionHandling {
 
     public ResponseEntity<?> login(LoginRequest loginRequest) {
 
-        Authentication authentication = authenticationManager
-                .authenticate(new UsernamePasswordAuthenticationToken(loginRequest.getUsername(), loginRequest.getPassword()));
-        SecurityContextHolder.getContext().setAuthentication(authentication);
+        // Vérifier si le compte est bloqué avant toute tentative
+        loginAttemptService.checkBlocked(loginRequest.getUsername());
+        try {
+            Authentication authentication = authenticationManager
+                    .authenticate(new UsernamePasswordAuthenticationToken(loginRequest.getUsername(), loginRequest.getPassword()));
+            SecurityContextHolder.getContext().setAuthentication(authentication);
 
-        User userDetails = (User) authentication.getPrincipal();
-        var token = jwtService.generateToken(userDetails);
-        jwtService.sauvegarderToken(userDetails, token);
-        RefreshToken refreshToken =refreshTokenService.createRefreshToken(userDetails.getId());
+            User userDetails = (User) authentication.getPrincipal();
+            var token = jwtService.generateToken(userDetails);
+            jwtService.sauvegarderToken(userDetails, token);
+            RefreshToken refreshToken =refreshTokenService.createRefreshToken(userDetails.getId());
 
-        List<String> roles = userDetails.getAuthorities().stream().map(item -> item.getAuthority())
-                .collect(Collectors.toList());
+            List<String> roles = userDetails.getAuthorities().stream().map(item -> item.getAuthority())
+                    .collect(Collectors.toList());
+            // Succès → réinitialiser le compteur
+            loginAttemptService.loginSucceeded(loginRequest.getUsername());
+            return ResponseEntity.ok(new JwtResponse(token, refreshToken.getToken(), userDetails.getId(),
+                    userDetails.getUsername(), userDetails.getEmail(), roles));
+        } catch (BadCredentialsException e) {
+            loginAttemptService.loginFailed(loginRequest.getUsername());
+            throw e;
+        }
 
-        return ResponseEntity.ok(new JwtResponse(token, refreshToken.getToken(), userDetails.getId(),
-                userDetails.getUsername(), userDetails.getEmail(), roles));
     }
 
     public ResponseEntity<?> refreshtoken(TokenRefreshRequest request) {

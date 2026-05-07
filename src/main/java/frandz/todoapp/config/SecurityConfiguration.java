@@ -34,6 +34,8 @@ public class SecurityConfiguration {
                         authorize -> authorize
                                 .requestMatchers(SecurityConstant.PUBLIC_URLS)
                                 .permitAll()
+                                .requestMatchers(SecurityConstant.APP_BASE_URL).hasRole("USER")
+                                .requestMatchers(SecurityConstant.USER_URLS).hasAnyRole("USER","ADMIN")
                                 .anyRequest()
                                 .authenticated()
                 )

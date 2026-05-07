@@ -8,10 +8,14 @@ public class SecurityConstant {
     public static final String GET_ARRAYS_LLC ="Get Arrays, LLC";
     public static final String GET_ARRAYS_ADMINISTRATION ="User Management Portal";
 
+    public static final String ROLE_USER  = "ROLE_USER";
+    public static final String ROLE_ADMIN = "ROLE_ADMIN";
+
     public static final String AUTHORITIES ="Authorities";
     public static final String FORBIDDEN_MESSAGE ="You need to log in to access this page";
     public static final String ACCESS_DENIED_MESSAGE ="You do not have permission to access this page";
     public static final String OPTION_HTTP_METHOD ="OPTIONS";
     public static final String[] PUBLIC_URLS ={ "/api/v1/auth/**"};
-    public static  final String APP_BASE_URL = "/api/v1";
+    public static  final String APP_BASE_URL = "/api/v1/admin/**" ;
+    public static final String USER_URLS = "/api/v1/avis-user/**";
 }

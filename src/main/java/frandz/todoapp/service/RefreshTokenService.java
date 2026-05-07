@@ -1,10 +1,12 @@
 package frandz.todoapp.service;
 
 import frandz.todoapp.exception.TokenRefreshException;
+import frandz.todoapp.model.JwtProperties;
 import frandz.todoapp.model.RefreshToken;
 import frandz.todoapp.model.User;
 import frandz.todoapp.repository.RefreshTokenRepository;
 import frandz.todoapp.repository.UserRepository;
+import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
@@ -16,10 +18,10 @@ import java.util.Optional;
 import java.util.UUID;
 
 @Service
+@RequiredArgsConstructor
 public class RefreshTokenService {
 
-    @Value("${bezkoder.app.jwtRefreshExpirationMs}")
-    private Long refreshTokenDurationMs;
+    private final JwtProperties jwtProperties;
 
     @Autowired
     private RefreshTokenRepository refreshTokenRepository;
@@ -35,7 +37,7 @@ public class RefreshTokenService {
         RefreshToken refreshToken = new RefreshToken();
 
         refreshToken.setUser(userRepository.findById(userId).get());
-        refreshToken.setExpiryDate(Instant.now().plusMillis(refreshTokenDurationMs));
+        refreshToken.setExpiryDate(Instant.now().plusMillis(jwtProperties.getRefreshExpirationMs()));
         refreshToken.setToken(UUID.randomUUID().toString());
         refreshToken = refreshTokenRepository.save(refreshToken);
         return refreshToken;
@@ -55,7 +57,7 @@ public class RefreshTokenService {
         RefreshToken refreshToken = new RefreshToken();
         refreshToken.setUser(user);
         refreshToken.setToken(UUID.randomUUID().toString());
-        refreshToken.setExpiryDate(Instant.now().plusMillis(refreshTokenDurationMs));
+        refreshToken.setExpiryDate(Instant.now().plusMillis(jwtProperties.getRefreshExpirationMs()));
         return refreshTokenRepository.save(refreshToken);
     }
 

@@ -2,6 +2,7 @@ package frandz.todoapp.config;
 
 import frandz.todoapp.constant.SecurityConstant;
 import frandz.todoapp.model.Jwt;
+import frandz.todoapp.model.JwtProperties;
 import frandz.todoapp.model.RefreshToken;
 import frandz.todoapp.model.User;
 import frandz.todoapp.repository.JwtRepository;
@@ -29,10 +30,9 @@ public class JwtService {
 
     private final JwtRepository jwtRepo;
     private final RefreshTokenRepository refreshTokenRepository;
-    private static final String SECRET_KEY = "404E635266556A586E3272357538782F413F4428472B4B6250645367566B5970";
+    private final JwtProperties jwtProperties;
+    //private static final String SECRET_KEY = "404E635266556A586E3272357538782F413F4428472B4B6250645367566B5970";
 
-    @Value("${bezkoder.app.jwtExpirationMs}")
-    private static final int jwtExpirationMs = 120000;
 
     public String extractUsername(String token) {
         return extractClaim(token, Claims::getSubject);
@@ -58,7 +58,7 @@ public class JwtService {
                 .setClaims(extraClaims)
                 .setSubject(userDetails.getUsername())
                 .setIssuedAt(new Date(System.currentTimeMillis()))
-                .setExpiration(new Date(System.currentTimeMillis() + 120000)) // 2min
+                .setExpiration(new Date(System.currentTimeMillis() + jwtProperties.getExpirationMs())) // 2min
                 .signWith(getSignInKey(), SignatureAlgorithm.HS256)
                 .compact();
     }
@@ -86,7 +86,7 @@ public class JwtService {
     }
 
     private Key getSignInKey() {
-        byte[] keyBytes = Decoders.BASE64.decode(SECRET_KEY);
+        byte[] keyBytes = Decoders.BASE64.decode(jwtProperties.getSecret());
         return Keys.hmacShaKeyFor(keyBytes);
     }
 
@@ -109,7 +109,7 @@ public class JwtService {
 
     public String generateTokenFromUsernameOld(String username) {
         return Jwts.builder().setSubject(username).setIssuedAt(new Date())
-                .setExpiration(new Date((new Date()).getTime() + jwtExpirationMs)).signWith(SignatureAlgorithm.HS256, SECRET_KEY)
+                .setExpiration(new Date((new Date()).getTime() + jwtProperties.getExpirationMs())).signWith(SignatureAlgorithm.HS256, jwtProperties.getSecret())
                 .compact();
     }
 
@@ -117,7 +117,7 @@ public class JwtService {
         return Jwts.builder()
                 .setSubject(username)
                 .setIssuedAt(new Date())
-                .setExpiration(new Date(System.currentTimeMillis() + 240000)) // 86400000 => 24h, 120000=> 2 min
+                .setExpiration(new Date(System.currentTimeMillis() + jwtProperties.getExpirationMs())) // 86400000 => 24h, 120000=> 2 min
                 .signWith(getSignInKey(), SignatureAlgorithm.HS256) // ← même clé
                 .compact();
     }

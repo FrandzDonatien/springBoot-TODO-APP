@@ -15,6 +15,7 @@ import lombok.AllArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+
 @AllArgsConstructor
 @RestController
 @RequestMapping(value ="/api/v1/auth/")
@@ -24,20 +25,20 @@ public class AuthenticationController {
 
     //register
     @PostMapping("register")
-    public ResponseEntity<?> register(@RequestBody SignupRequest request) throws EmailExistException {
+    public ResponseEntity<?> register(@Valid @RequestBody SignupRequest request) throws EmailExistException {
         return ResponseEntity.ok(this.authService.register(request));
     }
 
     //verification email
     @GetMapping("/verification-token")
-    public ResponseEntity<AuthenticationResponse> verificationToken(@RequestBody CodeVerificationRequest token) throws InvalidTokenException, ExpiredTokenException
+    public ResponseEntity<AuthenticationResponse> verificationToken(@Valid @RequestBody CodeVerificationRequest token) throws InvalidTokenException, ExpiredTokenException
     {
         return ResponseEntity.ok(this.authService.validationToken(token.getValeur()));
     }
 
     //login
     @PostMapping("login")
-    public ResponseEntity<?> login(@RequestBody LoginRequest loginRequest){
+    public ResponseEntity<?> login(@Valid @RequestBody LoginRequest loginRequest){
         return ResponseEntity.ok(this.authService.login(loginRequest));
     }
 

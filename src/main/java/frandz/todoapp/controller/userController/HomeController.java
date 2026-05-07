@@ -3,6 +3,7 @@ package frandz.todoapp.controller.userController;
 
 import frandz.todoapp.requests.PalindromeRequest;
 import lombok.RequiredArgsConstructor;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
@@ -11,12 +12,13 @@ import org.springframework.web.bind.annotation.*;
 @CrossOrigin(origins = "*", allowedHeaders = "*")
 public class HomeController {
 
-
+    @PreAuthorize("hasAuthority('ROLE_USER')")
     @GetMapping("/")
     public String home(){
         return "hello world";
     }
 
+    @PreAuthorize("hasAuthority('ROLE_USER')")
     @PostMapping("/palendrom")
     public Boolean palindrome(@RequestBody PalindromeRequest request) {
         String valeur = request.getValeur();
